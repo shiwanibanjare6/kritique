@@ -22,6 +22,7 @@ class Review(Base):
     pull_request_id: Mapped[int] = mapped_column(
         ForeignKey("pull_requests.id"),
         nullable=False,
+        index=True,
     )
 
     summary: Mapped[str] = mapped_column(

@@ -10,7 +10,8 @@ class PullRequestFile(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     pull_request_id: Mapped[int] = mapped_column(
-        ForeignKey("pull_requests.id", ondelete="CASCADE")
+        ForeignKey("pull_requests.id", ondelete="CASCADE"),
+        index=True,
     )
 
     filename: Mapped[str] = mapped_column(String(500))

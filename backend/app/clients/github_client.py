@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 import httpx
 
 from app.core.config import settings
@@ -12,6 +14,40 @@ class GitHubClient:
             "Authorization": f"Bearer {settings.GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
         }
+
+    async def get_file_content(
+        self,
+        owner: str,
+        repo: str,
+        path: str,
+        ref: str,
+    ) -> str | None:
+        """
+        Full text of one file at a given commit (used for AST analysis).
+
+        `ref` is the PR's head commit SHA, so we read the NEW version of the
+        file. Returns None if the file cannot be read (deleted, too big, etc.).
+        """
+        url = f"{self.base_url}/repos/{owner}/{repo}/contents/{quote(path)}"
+
+        headers = {
+            **self.headers,
+            "Accept": "application/vnd.github.raw+json",
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=15) as client:
+                response = await client.get(
+                    url,
+                    headers=headers,
+                    params={"ref": ref},
+                )
+
+            response.raise_for_status()
+            return response.text
+
+        except httpx.HTTPError:
+            return None
 
     async def get_pull_request(
         self,

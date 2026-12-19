@@ -1,4 +1,9 @@
+import logging
+
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database.session import AsyncSessionLocal
 
 from app.repositories.pull_request_repository import PullRequestRepository
 from app.repositories.repository_repository import RepositoryRepository
@@ -8,6 +13,14 @@ from app.repositories.review_repository import ReviewRepository
 
 from app.services.github_service import GitHubService
 from app.services.ai_review_service import AIReviewService
+from app.utils.ast_parser import describe_structure, is_python_file
+
+
+logger = logging.getLogger(__name__)
+
+# PR actions that change the code and need a new review.
+# Other actions (closed, edited, labeled...) only update the stored PR details.
+REVIEW_ACTIONS = {"opened", "synchronize", "reopened"}
 
 class WebhookService:
 
@@ -24,19 +37,28 @@ class WebhookService:
         self.github_service = GitHubService()
         self.ai_review = AIReviewService()
          
-    async def process_pull_request(
+    async def register_event(
         self,
         payload: dict,
         event_type: str,
         delivery_id: str,
-    ):
+    ) -> dict:
+        """
+        FAST step, runs before we reply to GitHub.
+
+        Saves the webhook event and rejects duplicates. The slow AI review
+        runs later in the background (see process_pull_request).
+        """
         print("=" * 50)
         print("Webhook received")
         print(event_type)
         print(payload.get("action"))
         print("=" * 50)
 
-        if "pull_request" not in payload:
+        # Only real "pull_request" events. Other events such as
+        # "pull_request_review" also carry a pull_request object, and our own
+        # review comment would otherwise trigger another review.
+        if event_type != "pull_request" or "pull_request" not in payload:
             return {
                 "status": "ignored",
                 "reason": "Not a pull_request event",
@@ -69,13 +91,45 @@ class WebhookService:
                 "delivery_id": delivery_id,
             }
 
-        await self.webhook_repo.create(
-            repository_id=repository.id,
-            delivery_id=delivery_id,
-            event_type=event_type,
-            payload=payload,
+        try:
+            await self.webhook_repo.create(
+                repository_id=repository.id,
+                delivery_id=delivery_id,
+                event_type=event_type,
+                payload=payload,
+            )
+        except IntegrityError:
+            # Two copies of the same delivery arrived at the same moment:
+            # both passed the check above, but the UNIQUE constraint on
+            # delivery_id lets only one insert succeed.
+            await self.db.rollback()
+            return {
+                "status": "duplicate",
+                "delivery_id": delivery_id,
+            }
+
+        return {
+            "status": "accepted",
+            "delivery_id": delivery_id,
+            "action": payload.get("action"),
+        }
+
+    async def process_pull_request(
+        self,
+        payload: dict,
+    ):
+        """
+        SLOW step, runs in the background after GitHub already got its reply:
+        fetch the changed files, run the AI + AST review, save it and post it
+        back on the PR.
+        """
+        repository = await self.repository_repo.get_by_github_id(
+            payload["repository"]["id"]
         )
+
         pr = payload["pull_request"]
+        action = payload.get("action")
+        head_sha = pr["head"]["sha"]
         print("Pull Request Found")
 
         existing_pr = await self.pull_request_repo.get_by_github_id(
@@ -98,7 +152,21 @@ class WebhookService:
 
         else:
 
+            # Track PR updates: keep the stored details in sync with GitHub.
+            existing_pr.title = pr["title"]
+            existing_pr.state = pr["state"]
+            existing_pr.base_branch = pr["base"]["ref"]
+            existing_pr.head_branch = pr["head"]["ref"]
+            await self.db.commit()
+
             saved_pr = existing_pr
+
+        if action not in REVIEW_ACTIONS:
+            return {
+                "status": "tracked",
+                "action": action,
+                "pull_request": saved_pr.pr_number,
+            }
 
         files = await self.github_service.get_pull_request_files(
             repository.owner,
@@ -126,6 +194,10 @@ class WebhookService:
         all_comments = []
 
         all_agent_output = []
+
+        structure_lines = []
+
+        cache_hits = 0
         for file in files:
 
             # Save PR file
@@ -139,12 +211,37 @@ class WebhookService:
                 patch=file.get("patch"),
             )
 
-            # AI Review
+            # For Python files, fetch the full new file so it can be
+            # parsed into an AST (a diff alone is not valid Python).
+            source = None
+
+            if (
+                is_python_file(file["filename"])
+                and file["status"] != "removed"
+                and file.get("patch")
+            ):
+                source = await self.github_service.get_file_content(
+                    repository.owner,
+                    repository.name,
+                    file["filename"],
+                    head_sha,
+                )
+
+            # AI Review (served from Redis if this exact diff was reviewed before)
             print(file["filename"])
             review = await self.ai_review.review_code(
                 filename=file["filename"],
                 patch=file.get("patch"),
+                source=source,
             )
+
+            if review.get("cached"):
+                cache_hits += 1
+
+            structure_text = describe_structure(review.get("structure"))
+
+            if structure_text:
+                structure_lines.append(f"- `{file['filename']}`: {structure_text}")
 
             all_agent_output.append(
                 {
@@ -171,6 +268,9 @@ class WebhookService:
 
 ### Architecture
 {review.get("architecture_reason", "Architecture looks good.")}
+
+### Code Structure (AST)
+{structure_text or "Not analyzed (not a Python file)."}
 """
 )
             
@@ -185,6 +285,8 @@ Security Score: {review['security_score']}
 Style Score: {review['style_score']}
 Architecture Score: {review['architecture_score']}
 Overall Score: {review['final_score']}
+
+Code Structure (AST): {structure_text or "n/a"}
 """
 )
 
@@ -258,6 +360,11 @@ Overall Score: {review['final_score']}
         + "\n".join(f"- {s}" for s in overall_review["strengths"])
         + "\n\n### Weaknesses\n"
         + "\n".join(f"- {w}" for w in overall_review["weaknesses"])
+        + (
+            "\n\n### Code Structure (AST)\n" + "\n".join(structure_lines)
+            if structure_lines
+            else ""
+        )
     ),
     comments=all_comments if all_comments else None,
 )
@@ -267,5 +374,23 @@ Overall Score: {review['final_score']}
             "repository": repository.full_name,
             "pull_request": saved_pr.pr_number,
             "files_processed": len(files),
+            "cache_hits": cache_hits,
             "overall_score": round(final_score, 2),
         }
+
+
+async def process_pull_request_in_background(payload: dict) -> None:
+    """
+    Runs after the webhook response is sent.
+
+    It opens its OWN database session, because the request's session is
+    closed as soon as the response goes back to GitHub.
+    """
+    async with AsyncSessionLocal() as db:
+        try:
+            result = await WebhookService(db).process_pull_request(payload)
+            logger.info("Background review finished: %s", result)
+        except Exception:
+            # The reply to GitHub is already sent, so log the error instead
+            # of crashing; the event is still saved in webhook_events.
+            logger.exception("Background review failed")
