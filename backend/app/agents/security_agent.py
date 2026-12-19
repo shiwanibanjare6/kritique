@@ -1,6 +1,7 @@
-class SecurityAgent:
-    def __init__(self) -> None:
-        self.name = "security"
+from app.agents.base import LLMReviewAgent
 
-    def analyze(self, text: str) -> dict:
-        return {"message": "Security analysis placeholder", "text": text}
+
+class SecurityAgent(LLMReviewAgent):
+    """Looks for secrets, injection risks, unsafe configuration and missing input validation."""
+
+    name = "security"

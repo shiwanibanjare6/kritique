@@ -1,200 +1,44 @@
 import json
 
-from openai import AsyncOpenAI
-
+from app.clients.openai_client import get_llm_client
 from app.core.config import settings
+from app.graph.graph import review_file
 
 
 class AIReviewService:
+    """
+    Entry point used by the webhook service.
 
-    def __init__(self):
-        self.client = AsyncOpenAI(
-            api_key=settings.GROQ_API_KEY,
-            base_url="https://api.groq.com/openai/v1",
-        )
+    - review_code: runs the LangGraph multi-agent review for one file.
+    - review_pull_request: one extra LLM call that turns all file reviews
+      into a single PR-level verdict.
+    """
 
     async def review_code(
         self,
         filename: str,
-        patch: str,
+        patch: str | None,
     ) -> dict:
 
         if not patch:
+            # GitHub sends no patch for binary files, very large diffs and pure renames.
             return {
-    "summary":"Overall review summary",
-
-    "strengths":[
-        "Good code organization",
-        "Readable implementation"
-    ],
-
-    "weaknesses":[
-        "Temporary test code found"
-    ],
-
-    "recommendation":"Merge After Minor Changes",
-
-    "risk_level":"Low",
-
-    "security_score":90,
-    "style_score":90,
-    "architecture_score":90,
-    "final_score":90,
-
-    "comments":[
-        {
-            "line":1,
-            "severity":"warning",
-            "comment":"Remove temporary testing code before merging."
-        }
-    ]
-}
-
-        prompt = f"""
-You are a Senior Software Engineer performing a professional GitHub Pull Request review.
-
-You are reviewing ONLY ONE FILE.
-
-Filename:
-{filename}
-
-Git Diff:
-{patch}
-
-Your job is to review ONLY the supplied git diff.
-
-Analyse:
-
-1. What was changed.
-2. Why the change was made.
-3. Code quality.
-4. Readability.
-5. Security.
-6. Maintainability.
-7. Performance.
-8. Architecture.
-
-Specifically detect:
-
-- Debug statements
-- Temporary test code
-- Dummy values
-- Hardcoded secrets
-- TODO/FIXME comments
-- Placeholder text
-- Dead code
-- Duplicate code
-- Bad naming
-- Missing validation
-- Poor error handling
-
-If the code is good, clearly say so.
-
-When explaining the summary, mention the ACTUAL code changes whenever possible.
-
-Examples:
-
-GOOD:
-"The pull request updates the dashboard layout by replacing fixed width containers with responsive layouts."
-
-GOOD:
-"A temporary string 'test webhook 6 august' was added inside the AI summary and should be removed."
-
-BAD:
-"This file contains some modifications."
-
-Return ONLY valid JSON.
-
-{{
-    "summary":"Detailed review of this file.",
-
-    "security_score":95,
-    "security_reason":"Brief explanation.",
-
-    "style_score":92,
-    "style_reason":"Brief explanation.",
-
-    "architecture_score":90,
-    "architecture_reason":"Brief explanation.",
-
-    "final_score":92,
-
-    "risk_level":"Low",
-
-    "strengths":[
-        "...",
-        "..."
-    ],
-
-    "weaknesses":[
-        "...",
-        "..."
-    ],
-
-    "merge_recommendation":"Ready to Merge | Merge After Minor Changes | Changes Required",
-
-    "comments":[
-        {{
-            "line":15,
-            "severity":"info",
-            "comment":"Specific suggestion referring to the changed code."
-        }}
-    ]
-}}
-
-Rules:
-
-- Return ONLY JSON.
-- Do NOT invent issues.
-- Mention only code present in the diff.
-- Mention changed code whenever possible.
-- Keep comments concise and actionable.
-- Severity must be:
-    info
-    warning
-    critical
-"""
-
-        response = await self.client.chat.completions.create(
-            model="openai/gpt-oss-120b",
-            temperature=0.2,
-            response_format={"type": "json_object"},
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You are an expert software engineer and GitHub code reviewer."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": prompt,
-                },
-            ],
-        )
-
-        content = response.choices[0].message.content
-
-        try:
-            return json.loads(content)
-
-        except Exception:
-
-            return {
-                "summary": content,
-                "security_score": 80,
-                "security_reason": "",
-                "style_score": 80,
-                "style_reason": "",
-                "architecture_score": 80,
-                "architecture_reason": "",
-                "final_score": 80,
-                "risk_level": "Medium",
+                "skipped": True,
+                "summary": "No text diff available (binary, renamed or very large file); not reviewed.",
+                "security_score": None,
+                "style_score": None,
+                "architecture_score": None,
+                "final_score": None,
+                "risk_level": "Low",
+                "merge_recommendation": "Ready to Merge",
                 "strengths": [],
                 "weaknesses": [],
-                "merge_recommendation": "Merge After Minor Changes",
                 "comments": [],
+                "issues": [],
+                "agents": {},
             }
+
+        return await review_file(filename, patch)
 
     async def review_pull_request(
         self,
@@ -255,9 +99,9 @@ Rules:
 - Recommend "Ready to Merge" only if the PR is production ready.
 """
 
-        response = await self.client.chat.completions.create(
-            model="openai/gpt-oss-120b",
-            temperature=0.2,
+        response = await get_llm_client().chat.completions.create(
+            model=settings.LLM_MODEL,
+            temperature=settings.LLM_TEMPERATURE,
             response_format={"type": "json_object"},
             messages=[
                 {

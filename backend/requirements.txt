@@ -7,10 +7,11 @@ python-dotenv
 
 httpx
 
-sqlalchemy>=2.0
+sqlalchemy[asyncio]>=2.0
 asyncpg
 alembic
 
 PyGithub
 openai==2.49.0
+langgraph>=1.0
 python-multipart

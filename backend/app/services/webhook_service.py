@@ -106,8 +106,6 @@ class WebhookService:
             saved_pr.pr_number,
         )
         
-        print(files)
-        print(len(files))
 
         await self.pull_request_file_repo.delete_by_pr(
             saved_pr.id
@@ -116,11 +114,13 @@ class WebhookService:
         overall_summary = []
         pr_summaries = []
 
+        # Collect each file's scores; an agent that failed (or a skipped
+        # binary file) gives None, which is left out of the averages.
         review_scores = {
-            "security_score": 0,
-            "style_score": 0,
-            "architecture_score": 0,
-            "final_score": 0,
+            "security_score": [],
+            "style_score": [],
+            "architecture_score": [],
+            "final_score": [],
         }
 
         all_comments = []
@@ -188,18 +188,9 @@ Overall Score: {review['final_score']}
 """
 )
 
-            review_scores["security_score"] += review.get(
-                "security_score", 0
-            )
-            review_scores["style_score"] += review.get(
-                "style_score", 0
-            )
-            review_scores["architecture_score"] += review.get(
-                "architecture_score", 0
-            )
-            review_scores["final_score"] += review.get(
-                "final_score", 0
-            )
+            for key in review_scores:
+                if review.get(key) is not None:
+                    review_scores[key].append(review[key])
 
             for comment in review.get("comments", []):
 
@@ -218,16 +209,15 @@ Overall Score: {review['final_score']}
             pr_summaries
         )
         
-        file_count = max(len(files), 1)
-
         summary = "\n\n".join(overall_summary)
 
-        security_score = review_scores["security_score"] / file_count
-        style_score = review_scores["style_score"] / file_count
-        architecture_score = (
-            review_scores["architecture_score"] / file_count
-        )
-        final_score = review_scores["final_score"] / file_count
+        def average(values: list) -> float:
+            return sum(values) / len(values) if values else 0.0
+
+        security_score = average(review_scores["security_score"])
+        style_score = average(review_scores["style_score"])
+        architecture_score = average(review_scores["architecture_score"])
+        final_score = average(review_scores["final_score"])
 
         await self.review_repo.create(
     pull_request_id=saved_pr.id,

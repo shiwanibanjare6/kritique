@@ -1,1 +1,10 @@
-Review the pull request for clarity, readability, and maintainability.
+Your focus is STYLE and READABILITY.
+
+Look for:
+- Leftover debug statements: print(), console.log(), debugger, pdb (category: debug_statement)
+- TODO / FIXME comments and placeholder or dummy values (category: todo_fixme)
+- Unclear or misleading names (category: bad_naming)
+- Dead, commented-out or unreachable code (category: dead_code)
+- Copy-pasted logic that should be a shared function (category: duplicate_code)
+
+Ignore security and high-level design; other agents review those.
