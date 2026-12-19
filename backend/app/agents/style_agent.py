@@ -1,6 +1,7 @@
-class StyleAgent:
-    def __init__(self) -> None:
-        self.name = "style"
+from app.agents.base import LLMReviewAgent
 
-    def analyze(self, text: str) -> dict:
-        return {"message": "Style analysis placeholder", "text": text}
+
+class StyleAgent(LLMReviewAgent):
+    """Looks at readability: naming, leftover debug/test code, dead or duplicated code."""
+
+    name = "style"

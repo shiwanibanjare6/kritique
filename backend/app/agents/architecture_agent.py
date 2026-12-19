@@ -1,6 +1,7 @@
-class ArchitectureAgent:
-    def __init__(self) -> None:
-        self.name = "architecture"
+from app.agents.base import LLMReviewAgent
 
-    def analyze(self, text: str) -> dict:
-        return {"message": "Architecture analysis placeholder", "text": text}
+
+class ArchitectureAgent(LLMReviewAgent):
+    """Looks at structure: coupling, error handling, separation of concerns, performance."""
+
+    name = "architecture"

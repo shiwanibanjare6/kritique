@@ -1,0 +1,153 @@
+[
+  {
+    "id": "secret_python",
+    "filename": "app/payments.py",
+    "patch": "@@ -1,0 +1,3 @@\n+import stripe\n+STRIPE_API_KEY = \"sk_live_51HxQe8Kd92LmZpQ7\"\n+stripe.api_key = STRIPE_API_KEY\n",
+    "expected": [
+      "hardcoded_secret"
+    ]
+  },
+  {
+    "id": "secret_aws_js",
+    "filename": "src/config.js",
+    "patch": "@@ -1,0 +1,4 @@\n+export const awsConfig = {\n+  accessKeyId: \"AKIAIOSFODNN7EXAMPLE\",\n+  region: \"ap-south-1\",\n+};\n",
+    "expected": [
+      "hardcoded_secret"
+    ]
+  },
+  {
+    "id": "sql_injection",
+    "filename": "app/users.py",
+    "patch": "@@ -20,0 +20,3 @@\n+def get_user(db, username):\n+    query = f\"SELECT * FROM users WHERE username = '{username}'\"\n+    return db.execute(query).fetchone()\n",
+    "expected": [
+      "injection"
+    ]
+  },
+  {
+    "id": "command_injection",
+    "filename": "app/tools.py",
+    "patch": "@@ -5,0 +5,4 @@\n+import os\n+\n+def ping(host):\n+    return os.system(f\"ping -c 1 {host}\")\n",
+    "expected": [
+      "injection"
+    ]
+  },
+  {
+    "id": "debug_print",
+    "filename": "app/orders.py",
+    "patch": "@@ -40,0 +40,3 @@\n+def total(items):\n+    print(\"items are\", items)\n+    return sum(i.price * i.qty for i in items)\n",
+    "expected": [
+      "debug_statement"
+    ]
+  },
+  {
+    "id": "debug_console_log",
+    "filename": "src/cart.js",
+    "patch": "@@ -12,0 +12,4 @@\n+function addToCart(item) {\n+  console.log(\"adding\", item);\n+  cart.push(item);\n+}\n",
+    "expected": [
+      "debug_statement"
+    ]
+  },
+  {
+    "id": "todo_left",
+    "filename": "app/email.py",
+    "patch": "@@ -8,0 +8,3 @@\n+def send_welcome(user):\n+    # TODO: handle bounced emails\n+    mailer.send(user.email, \"Welcome!\")\n",
+    "expected": [
+      "todo_fixme"
+    ]
+  },
+  {
+    "id": "bare_except",
+    "filename": "app/sync.py",
+    "patch": "@@ -30,0 +30,5 @@\n+def sync_inventory():\n+    try:\n+        api.push(load_inventory())\n+    except:\n+        pass\n",
+    "expected": [
+      "poor_error_handling"
+    ]
+  },
+  {
+    "id": "missing_validation",
+    "filename": "app/routes.py",
+    "patch": "@@ -15,0 +15,6 @@\n+@app.post(\"/transfer\")\n+def transfer(req):\n+    amount = req.json[\"amount\"]\n+    to_account = req.json[\"to\"]\n+    bank.move(req.user, to_account, amount)\n+    return {\"ok\": True}\n",
+    "expected": [
+      "missing_validation"
+    ]
+  },
+  {
+    "id": "insecure_config",
+    "filename": "app/settings.py",
+    "patch": "@@ -1,0 +1,3 @@\n+DEBUG = True\n+ALLOWED_HOSTS = [\"*\"]\n+CORS_ALLOW_ALL_ORIGINS = True\n",
+    "expected": [
+      "insecure_config"
+    ]
+  },
+  {
+    "id": "n_plus_one",
+    "filename": "app/reports.py",
+    "patch": "@@ -50,0 +50,6 @@\n+def order_report(db):\n+    rows = []\n+    for order in db.query(Order).all():\n+        customer = db.query(Customer).get(order.customer_id)\n+        rows.append((order.id, customer.name))\n+    return rows\n",
+    "expected": [
+      "performance"
+    ]
+  },
+  {
+    "id": "db_in_component",
+    "filename": "src/components/UserList.jsx",
+    "patch": "@@ -1,0 +1,6 @@\n+import { Pool } from \"pg\";\n+export default function UserList() {\n+  const pool = new Pool({ connectionString: process.env.DB_URL });\n+  const users = pool.query(\"SELECT * FROM users\");\n+  return <ul>{users.rows.map(u => <li>{u.name}</li>)}</ul>;\n+}\n",
+    "expected": [
+      "tight_coupling"
+    ]
+  },
+  {
+    "id": "bad_naming",
+    "filename": "app/calc.py",
+    "patch": "@@ -3,0 +3,4 @@\n+def f(a, b, c):\n+    x = a * b\n+    y = x - c\n+    return y\n",
+    "expected": [
+      "bad_naming"
+    ]
+  },
+  {
+    "id": "dead_code",
+    "filename": "app/auth.py",
+    "patch": "@@ -60,0 +60,4 @@\n+def is_admin(user):\n+    return user.role == \"admin\"\n+    if user.role == \"superuser\":\n+        return True\n",
+    "expected": [
+      "dead_code"
+    ]
+  },
+  {
+    "id": "mixed_secret_and_debug",
+    "filename": "app/client.py",
+    "patch": "@@ -1,0 +1,2 @@\n+GITHUB_TOKEN = \"ghp_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3z\"\n+print(\"token loaded\", GITHUB_TOKEN)\n",
+    "expected": [
+      "hardcoded_secret",
+      "debug_statement"
+    ]
+  },
+  {
+    "id": "clean_helper",
+    "filename": "app/utils/money.py",
+    "patch": "@@ -1,0 +1,6 @@\n+from decimal import Decimal, ROUND_HALF_UP\n+\n+\n+def round_rupees(amount: Decimal) -> Decimal:\n+    \"\"\"Round an amount to 2 decimal places using bankers-safe half-up rounding.\"\"\"\n+    return amount.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n",
+    "expected": []
+  },
+  {
+    "id": "clean_env_config",
+    "filename": "app/core/settings.py",
+    "patch": "@@ -10,0 +10,3 @@\n+import os\n+\n+REQUEST_TIMEOUT_SECONDS = int(os.environ.get(\"REQUEST_TIMEOUT_SECONDS\", \"10\"))\n",
+    "expected": []
+  },
+  {
+    "id": "clean_test",
+    "filename": "tests/test_money.py",
+    "patch": "@@ -1,0 +1,7 @@\n+from decimal import Decimal\n+\n+from app.utils.money import round_rupees\n+\n+\n+def test_round_rupees_rounds_half_up():\n+    assert round_rupees(Decimal(\"10.005\")) == Decimal(\"10.01\")\n",
+    "expected": []
+  },
+  {
+    "id": "clean_parameterized_sql",
+    "filename": "app/users.py",
+    "patch": "@@ -20,0 +20,4 @@\n+def get_user(db, username: str):\n+    return db.execute(\n+        \"SELECT id, username FROM users WHERE username = %s\", (username,)\n+    ).fetchone()\n",
+    "expected": []
+  },
+  {
+    "id": "clean_error_handling",
+    "filename": "app/sync.py",
+    "patch": "@@ -30,0 +30,6 @@\n+def sync_inventory():\n+    try:\n+        api.push(load_inventory())\n+    except api.TimeoutError:\n+        logger.warning(\"Inventory sync timed out; will retry on next schedule\")\n+        raise\n",
+    "expected": []
+  }
+]

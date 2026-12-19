@@ -13,4 +13,5 @@ alembic
 
 PyGithub
 openai==2.49.0
+langgraph>=1.0
 python-multipart

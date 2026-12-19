@@ -1,7 +1,24 @@
-from dataclasses import dataclass, field
+from typing import TypedDict
 
-@dataclass
-class ReviewState:
-    repository: str = ""
-    pull_request_number: int = 0
-    findings: list[dict] = field(default_factory=list)
+
+class ReviewState(TypedDict, total=False):
+    """
+    The shared state that flows through the LangGraph review graph for ONE file.
+
+    Each agent node writes only its own key, so the four agents can run in
+    parallel without overwriting each other. The merge node reads all four
+    and writes `review`.
+    """
+
+    # inputs
+    filename: str
+    patch: str
+
+    # written by the parallel agent nodes
+    static: dict
+    security: dict
+    style: dict
+    architecture: dict
+
+    # written by the merge node
+    review: dict

@@ -1,0 +1,344 @@
+{
+  "mode": "static-only",
+  "run_at": "2026-12-19T09:26:02+00:00",
+  "summary": {
+    "cases": 20,
+    "seeded_cases": 15,
+    "clean_cases": 5,
+    "detection_rate": 0.438,
+    "issues_found": "7/16",
+    "false_positive_rate": 0.0,
+    "cases_with_agent_errors": 0,
+    "median_latency_s": 0.001,
+    "per_category_recall": {
+      "bad_naming": "0/1",
+      "dead_code": "0/1",
+      "debug_statement": "3/3",
+      "hardcoded_secret": "3/3",
+      "injection": "0/2",
+      "insecure_config": "0/1",
+      "missing_validation": "0/1",
+      "performance": "0/1",
+      "poor_error_handling": "0/1",
+      "tight_coupling": "0/1",
+      "todo_fixme": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": "secret_python",
+      "expected": [
+        "hardcoded_secret"
+      ],
+      "reported": [
+        "hardcoded_secret"
+      ],
+      "found": [
+        "hardcoded_secret"
+      ],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Changes Required",
+      "failed_agents": [],
+      "latency_s": 0.003
+    },
+    {
+      "id": "secret_aws_js",
+      "expected": [
+        "hardcoded_secret"
+      ],
+      "reported": [
+        "hardcoded_secret"
+      ],
+      "found": [
+        "hardcoded_secret"
+      ],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Changes Required",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "sql_injection",
+      "expected": [
+        "injection"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "injection"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "command_injection",
+      "expected": [
+        "injection"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "injection"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "debug_print",
+      "expected": [
+        "debug_statement"
+      ],
+      "reported": [
+        "debug_statement"
+      ],
+      "found": [
+        "debug_statement"
+      ],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Merge After Minor Changes",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "debug_console_log",
+      "expected": [
+        "debug_statement"
+      ],
+      "reported": [
+        "debug_statement"
+      ],
+      "found": [
+        "debug_statement"
+      ],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Merge After Minor Changes",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "todo_left",
+      "expected": [
+        "todo_fixme"
+      ],
+      "reported": [
+        "todo_fixme"
+      ],
+      "found": [
+        "todo_fixme"
+      ],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "bare_except",
+      "expected": [
+        "poor_error_handling"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "poor_error_handling"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "missing_validation",
+      "expected": [
+        "missing_validation"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "missing_validation"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "insecure_config",
+      "expected": [
+        "insecure_config"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "insecure_config"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "n_plus_one",
+      "expected": [
+        "performance"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "performance"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "db_in_component",
+      "expected": [
+        "tight_coupling"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "tight_coupling"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "bad_naming",
+      "expected": [
+        "bad_naming"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "bad_naming"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "dead_code",
+      "expected": [
+        "dead_code"
+      ],
+      "reported": [],
+      "found": [],
+      "missed": [
+        "dead_code"
+      ],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "mixed_secret_and_debug",
+      "expected": [
+        "hardcoded_secret",
+        "debug_statement"
+      ],
+      "reported": [
+        "debug_statement",
+        "hardcoded_secret"
+      ],
+      "found": [
+        "hardcoded_secret",
+        "debug_statement"
+      ],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Changes Required",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "clean_helper",
+      "expected": [],
+      "reported": [],
+      "found": [],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "clean_env_config",
+      "expected": [],
+      "reported": [],
+      "found": [],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "clean_test",
+      "expected": [],
+      "reported": [],
+      "found": [],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "clean_parameterized_sql",
+      "expected": [],
+      "reported": [],
+      "found": [],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    },
+    {
+      "id": "clean_error_handling",
+      "expected": [],
+      "reported": [],
+      "found": [],
+      "missed": [],
+      "false_positive": false,
+      "final_score": null,
+      "recommendation": "Ready to Merge",
+      "failed_agents": [],
+      "latency_s": 0.001
+    }
+  ]
+}
