@@ -48,6 +48,20 @@ class GitHubService:
             pull_number,
         )
 
+    async def get_file_content(
+        self,
+        owner: str,
+        repo: str,
+        path: str,
+        ref: str,
+    ) -> str | None:
+        return await self.client.get_file_content(
+            owner,
+            repo,
+            path,
+            ref,
+        )
+
     async def create_review(
         self,
         owner: str,

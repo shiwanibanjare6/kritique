@@ -1,15 +1,20 @@
 import json
 
+from app.agents.static_agent import added_lines
 from app.clients.openai_client import get_llm_client
+from app.core.cache import get_review_cache
 from app.core.config import settings
 from app.graph.graph import review_file
+from app.utils.ast_parser import analyze_python_source, is_python_file
 
 
 class AIReviewService:
     """
     Entry point used by the webhook service.
 
-    - review_code: runs the LangGraph multi-agent review for one file.
+    - review_code: runs the LangGraph multi-agent review for one file
+      (served from the Redis cache when the same diff was reviewed before),
+      plus AST structure analysis for Python files.
     - review_pull_request: one extra LLM call that turns all file reviews
       into a single PR-level verdict.
     """
@@ -18,7 +23,11 @@ class AIReviewService:
         self,
         filename: str,
         patch: str | None,
+        source: str | None = None,
     ) -> dict:
+        """
+        `source` is the full new content of the file (used for AST analysis).
+        """
 
         if not patch:
             # GitHub sends no patch for binary files, very large diffs and pure renames.
@@ -36,9 +45,39 @@ class AIReviewService:
                 "comments": [],
                 "issues": [],
                 "agents": {},
+                "structure": None,
+                "cached": False,
             }
 
-        return await review_file(filename, patch)
+        cache = get_review_cache()
+
+        review = await cache.get(filename, patch)
+
+        if review is not None:
+            review["cached"] = True
+        else:
+            review = await review_file(filename, patch)
+            review["cached"] = False
+
+            # Never cache a review where an agent failed (e.g. a Groq timeout),
+            # otherwise the failure would be served for the whole TTL.
+            agent_failed = any(
+                isinstance(result, dict) and result.get("error")
+                for result in review.get("agents", {}).values()
+            )
+
+            if not agent_failed:
+                await cache.set(filename, patch, review)
+
+        # AST analysis is cheap and depends on the full file, so it is
+        # always computed fresh and never cached.
+        review["structure"] = None
+
+        if source is not None and is_python_file(filename):
+            changed = {line for line, _ in added_lines(patch)}
+            review["structure"] = analyze_python_source(source, changed)
+
+        return review
 
     async def review_pull_request(
         self,

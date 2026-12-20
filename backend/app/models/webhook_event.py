@@ -19,6 +19,7 @@ class WebhookEvent(Base):
     repository_id: Mapped[int] = mapped_column(
         ForeignKey("repositories.id"),
         nullable=False,
+        index=True,
     )
 
     delivery_id: Mapped[str] = mapped_column(
